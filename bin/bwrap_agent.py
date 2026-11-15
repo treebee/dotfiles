@@ -291,6 +291,7 @@ HOME_RO_PATHS = (
     ".agents",
     ".asdf",
     ".bun",
+    ".cargo",
     ".config/agents",
     ".config/git",
     ".config/nvim",
@@ -378,9 +379,13 @@ def builtin_profile(name: str) -> AgentProfile | None:
     match name:
         case "cursor":
             cursor_ide = Path("/usr/share/cursor/cursor")
-            command = (str(cursor_ide), "--no-sandbox") if cursor_ide.exists() else (
-                "cursor",
-                "--no-sandbox",
+            command = (
+                (str(cursor_ide), "--no-sandbox")
+                if cursor_ide.exists()
+                else (
+                    "cursor",
+                    "--no-sandbox",
+                )
             )
             return AgentProfile(
                 name="cursor",
@@ -547,9 +552,7 @@ def merge_agent_config(profile: AgentProfile, agent_config: dict) -> AgentProfil
     if "command" in agent_config:
         value = agent_config["command"]
         command = (
-            (value,)
-            if isinstance(value, str)
-            else string_tuple(value, key="command")
+            (value,) if isinstance(value, str) else string_tuple(value, key="command")
         )
         if not command:
             raise SandboxError("'command' must not be empty")
@@ -667,7 +670,6 @@ def get_config_whiteouts(config: dict, home: Path) -> list[Mount]:
     return whiteouts
 
 
-
 def resolve_command(profile: AgentProfile, args: Sequence[str]) -> list[str]:
     """Resolve the agent executable and append its arguments."""
     command = list(profile.command)
@@ -760,6 +762,7 @@ def get_default_binds(
 
     binds.append(RWBindConfig(home / ".cache" / profile.name, create=True))
     binds.append(RWBindConfig(home / ".npm", create=True))
+    binds.append(RWBindConfig(home / ".local" / "share" / "mise", create=False))
 
     if workon_home := env("WORKON_HOME"):
         binds.append(RWBindConfig(expand_path(workon_home, home), create=True))
@@ -922,7 +925,6 @@ def ensure_cwd_in_sandbox(
     if always:
         add_bind_to_config(config_path, cwd, read_only=read_only)
         print(f"Added {cwd} to {config_path}.", file=sys.stderr)
-
 
 
 def dedupe_binds(binds: Sequence[Mount]) -> list[Mount]:
@@ -1198,7 +1200,6 @@ def get_env_args(
     return result
 
 
-
 def build_bwrap_args(
     binds: Sequence[Mount],
     command: Sequence[str],
@@ -1220,8 +1221,8 @@ def build_bwrap_args(
     if features.cap_drop:
         args.extend(("--cap-drop", "ALL"))
 
-    if features.new_session and not options.no_new_session:
-        args.append("--new-session")
+    # if features.new_session and not options.no_new_session:
+    #     args.append("--new-session")
 
     if features.hostname:
         args.extend(("--hostname", "bwrap-agent"))
