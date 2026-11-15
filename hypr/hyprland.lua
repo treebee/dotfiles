@@ -3,6 +3,10 @@
 -- Omarchy's bootstrap keeps path setup out of this user config.
 dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/bootstrap.lua")
 
+-- Use ALT as the main modifier instead of SUPER (see hypr/mainmod.lua). Loaded
+-- before the defaults so every binding goes through it.
+local mainmod = require("hypr.mainmod")
+
 -- Disable all Omarchy default bindings. Add your own in hypr/bindings.lua.
 -- omarchy_default_bindings = false
 --
@@ -27,3 +31,7 @@ require("default.hypr.toggles")
 
 -- Add any other personal Hyprland configuration below.
 -- o.window("qemu", { workspace = "5" })
+
+-- Switch the bindings registered above from SUPER to ALT. Keep this last.
+mainmod.flush()
+
