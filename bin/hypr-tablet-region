@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+NAME="wacom-intuos-bt-s-pen"
+OUTPUT="eDP-1"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/tablet.conf"
+SLURP_ARGS=()
+
+usage() {
+  cat <<'EOF'
+Usage: hypr-tablet-region [options] [-- slurp-args]
+
+Options:
+  -n, --name     Tablet device name (default: wacom-intuos-bt-s-pen)
+  -o, --output   Output name (default: eDP-1)
+  -c, --config   Config path (default: ~/.config/hypr/tablet.conf)
+  -h, --help     Show help
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -n|--name)
+      NAME="$2"
+      shift 2
+      ;;
+    -o|--output)
+      OUTPUT="$2"
+      shift 2
+      ;;
+    -c|--config)
+      CONFIG="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      SLURP_ARGS+=("$@")
+      break
+      ;;
+    *)
+      SLURP_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+selection=$(slurp "${SLURP_ARGS[@]}")
+if [ -z "$selection" ]; then
+  echo "No region selected." >&2
+  exit 1
+fi
+
+read -r x y width height <<EOF
+$(printf '%s' "$selection" | awk 'match($0, /([0-9]+)[^0-9]+([0-9]+)[^0-9]+([0-9]+)[^0-9]+([0-9]+)/, a) {print a[1], a[2], a[3], a[4]}')
+EOF
+
+if [ -z "${x:-}" ] || [ -z "${y:-}" ] || [ -z "${width:-}" ] || [ -z "${height:-}" ]; then
+  echo "Failed to parse slurp output: $selection" >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$CONFIG")"
+cat >"$CONFIG" <<EOF
+device {
+    name = $NAME
+    output = $OUTPUT
+    region_size = $width $height
+    region_position = $x $y
+}
+EOF
+
+echo "Wrote $CONFIG with region $width $height at $x $y."
