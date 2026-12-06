@@ -18,6 +18,9 @@ font-feature = ss08
 #background-opacity = 1
 #background-blur = true
 
+# Restore windows and tabs across restarts.
+window-save-state = always
+
 
 # keybindings
 keybind = ctrl+shift+n=unbind
