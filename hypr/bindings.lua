@@ -33,7 +33,7 @@ o.bind("ALT + G", "Signal", { omarchy = "signal" })
 -- o.bind("ALT + O", "Obsidian", { launch = "obsidian", focus = "^obsidian$" })
 -- o.bind("ALT + Y", "YouTube", { webapp = "https://youtube.com/" })
 o.bind("ALT + X", "X", { webapp = "https://x.com/" })
-o.bind("ALT + R", "Set tablet region", "/home/patrick/dotfiles/bin/hypr-tablet-region")
+o.bind("ALT + R", "Set tablet region", os.getenv("HOME") .. "/dotfiles/bin/hypr-tablet-region")
 o.bind("ALT + SHIFT + G", "Screenshot region to clipboard", 'grim -g "$(slurp)" - | wl-copy')
 
 o.bind("ALT + P", "Pin window", hl.dsp.window.pin())
