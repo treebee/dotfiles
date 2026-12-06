@@ -17,11 +17,9 @@ if [[ $# -eq 1 ]]; then
     selected=$1
 else
     search_paths=(~ ~/workspace)
-    search_paths+=("/home/$USER/workspace")
 
-    selected=$(for f in $($fd -HI .git$ --min-depth=1 --max-depth=3 --prune "${search_paths[@]}"); do
-        echo $f
-    done | uniq | sed -E 's/\.git\/?$//' | sed -e 's/\/$//' | fzf)
+    selected=$($fd -HI '.git$' --min-depth=1 --max-depth=3 --prune "${search_paths[@]}" |
+        sed -E 's/\.git\/?$//' | sed -e 's/\/$//' | fzf)
 fi
 
 if [[ -z $selected ]]; then

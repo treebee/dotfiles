@@ -43,7 +43,8 @@ focus_pane_right = "prefix+l"
 # (confirmation comes from ui.confirm_close; tmux's `bind k confirm kill-window`
 # is intentionally not mapped — in tmux.conf it is shadowed by select-pane -U)
 close_workspace = "prefix+shift+k"
-swap_pane_up = "" # herdr default prefix+shift+k displaced by close_workspace
+swap_pane_up = "" # herdr default prefix+shift+k displaced by close_workspace;
+# tmux's swap-window (prefix+K) has no herdr mapping
 
 # tmux: bind r source-file ~/.tmux.conf
 reload_config = "prefix+r"
