@@ -291,15 +291,12 @@ HOME_RO_PATHS = (
     ".agents",
     ".asdf",
     ".bun",
-    ".cargo",
     ".config/agents",
     ".config/git",
     ".config/nvim",
     ".gitconfig",
     ".local/bin",
     ".npmrc",
-    ".nvm",
-    ".pip",
     ".tool-versions",
     ".vim",
     ".vimrc",
@@ -470,6 +467,7 @@ def builtin_profile(name: str) -> AgentProfile | None:
                 rw_paths=(
                     ".cache/gemini",
                     ".config/gemini",
+                    ".config/antigravity",
                     ".gemini",
                     ".local/share/gemini",
                     ".local/state/gemini",
@@ -489,6 +487,7 @@ def generic_profile(name: str) -> AgentProfile:
             f".{name}",
             f".local/share/{name}",
             f".local/state/{name}",
+            ".agents",
         )
     else:
         rw_paths = ()
@@ -762,7 +761,12 @@ def get_default_binds(
 
     binds.append(RWBindConfig(home / ".cache" / profile.name, create=True))
     binds.append(RWBindConfig(home / ".npm", create=True))
+    binds.append(RWBindConfig(home / ".cargo", create=True))
+    binds.append(RWBindConfig(home / ".rustup", create=True))
     binds.append(RWBindConfig(home / ".local" / "share" / "mise", create=False))
+    binds.append(RWBindConfig(home / ".config" / "mise", create=False))
+
+    binds.append(RWBindConfig(home / "models", create=False))
 
     if workon_home := env("WORKON_HOME"):
         binds.append(RWBindConfig(expand_path(workon_home, home), create=True))
@@ -1214,9 +1218,6 @@ def build_bwrap_args(
 
     if profile.network and not options.no_network:
         args.append("--share-net")
-
-    if not options.allow_userns and features.disable_userns:
-        args.extend(("--unshare-user", "--disable-userns"))
 
     if features.cap_drop:
         args.extend(("--cap-drop", "ALL"))

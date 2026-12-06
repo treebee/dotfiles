@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+# omarchy:summary=Record dictation using Hex
+# omarchy:args=<start|stop|toggle>
+
+# Omarchy dictation backend adapter for Hex by Anomaly (hex-bin). Hex runs as
+# the hex.service user unit; these commands reach it over its local socket.
+# The default shortcuts (Alt+Space, Right Alt) come from Omarchy's dictation
+# bindings once this backend is selected with `omarchy-dictation-use hex`.
+
+set -euo pipefail
+
+if ! command -v hex >/dev/null; then
+  echo "Hex is not installed. Install it with: omarchy pkg add hex-bin" >&2
+  exit 1
+fi
+
+case "${1:-}" in
+  start | stop | toggle)
+    hex dictation "$1"
+    ;;
+  *)
+    echo "Usage: omarchy dictation hex <start|stop|toggle>" >&2
+    exit 1
+    ;;
+esac
