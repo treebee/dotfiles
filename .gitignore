@@ -1,4 +1,14 @@
 /nvim/plugin/packer_compiled.lua
+
+# pi state (configs in /pi/agent are tracked, state is not)
+/pi/agent/sessions/
+/pi/agent/auth.json
+/pi/agent/crashes.json
+/pi/agent/mcp-auth.json
+/pi/agent/mcp-cache.json
+/pi/agent/mcp-onboarding.json
+/pi/agent/models-store.json
+/pi/agent/trust.json
 /vim
 /nvim/lazy-lock.json
 waybar/modules/media-player.log

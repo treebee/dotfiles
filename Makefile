@@ -1,6 +1,6 @@
 install: install-zsh install-vim install-git install-xfiles install-tmux \
   		 install-hg install-fontconfig install-dunst install-i3 install-nvim \
-		 install-aerospace install-wezterm install-herdr
+		 install-aerospace install-wezterm install-herdr install-pi
 
 ensure-local-bin:
 	mkdir -p ~/.local/bin
@@ -129,6 +129,11 @@ install-waybar:
 install-hypr:
 	rm -rf ~/.config/hypr
 	ln -s `pwd`/hypr ~/.config/hypr
+
+install-pi:
+	mkdir -p ~/.pi
+	rm -rf ~/.pi/agent
+	ln -s `pwd`/pi/agent ~/.pi/agent
 
 install-agent-wrapper: ensure-local-bin
 	rm -f ~/.local/bin/bwrap_agent

@@ -1,0 +1,12 @@
+{
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "lastChangelogVersion": "1.8.0",
+  "theme": "dark",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash",
+  "defaultThinkingLevel": "max",
+  "packages": [
+    "npm:@plannotator/pi-extension"
+  ]
+}

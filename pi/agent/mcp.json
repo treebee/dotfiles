@@ -1,0 +1,36 @@
+{
+    "mcpServers": {
+        "tangle": {
+            "url": "https://diddykong.tail487421.ts.net:4001/mcp",
+            "description": "Tangle app MCP server. OAuth 2.1 protected; agents create proposals reviewed at /journeys/:journey_id/proposals/:id.",
+            "oauth": {
+                "scope": "journeys:read journeys:propose cart:read offline_access"
+            }
+        },
+        "boxery-vm": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "boxery-vm"
+            ]
+        },
+        "linear": {
+            "url": "https://mcp.linear.app/mcp",
+            "description": "Linear.app MCP server for issues, projects, and team workflows."
+        },
+        "blender": {
+            "command": "boxery",
+            "args": [
+                "ssh",
+                "blender",
+                "uv",
+                "--directory",
+                "/home/agent/blender_mcp/mcp",
+                "run",
+                "blender-mcp"
+            ],
+            "timeout": 600,
+            "description": "Blender Lab MCP. Runs inside the disposable 'blender' boxery VM over ssh, so the add-on's unauthenticated localhost:9876 socket and all LLM-generated code stay contained in the VM. Needs the VM running: boxery start blender."
+        }
+    }
+}
