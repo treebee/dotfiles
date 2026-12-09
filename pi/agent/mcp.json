@@ -31,6 +31,12 @@
             ],
             "timeout": 600,
             "description": "Blender Lab MCP. Runs inside the disposable 'blender' boxery VM over ssh, so the add-on's unauthenticated localhost:9876 socket and all LLM-generated code stay contained in the VM. Needs the VM running: boxery start blender."
+        },
+        "browse": {
+          "command": "/home/patrick/.local/bin/browse",
+          "args": [
+            "mcp"
+          ]
         }
     }
 }
