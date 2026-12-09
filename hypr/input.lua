@@ -23,7 +23,7 @@ hl.config({
 
 -- Per-device overrides.
 hl.device({
-    name = "kinesis-advantage360",
+    name = "adv360-pro-keyboard",
     kb_layout = "us-prog",
     kb_options = "compose:caps",
 })
