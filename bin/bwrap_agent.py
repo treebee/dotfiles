@@ -417,16 +417,21 @@ def builtin_profile(name: str) -> AgentProfile | None:
                 gui=True,
             )
 
-        case "opencode":
+        case "opencode" | "opencode2":
             return AgentProfile(
-                name="opencode",
+                name="opencode2",
                 command=("opencode",),
                 rw_paths=(
                     ".cache/opencode",
+                    ".cache/opencode2",
                     ".config/opencode",
+                    ".config/opencode2",
                     ".local/share/opencode",
                     ".local/state/opencode",
+                    ".local/share/opencode2",
+                    ".local/state/opencode2",
                     ".opencode",
+                    ".opencode2",
                 ),
                 ro_paths=(".local/share/skills",),
                 gui=False,
