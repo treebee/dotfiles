@@ -9,6 +9,7 @@
 /pi/agent/mcp-onboarding.json
 /pi/agent/models-store.json
 /pi/agent/trust.json
+/pi/agent/last-model.json
 /vim
 /nvim/lazy-lock.json
 waybar/modules/media-player.log
