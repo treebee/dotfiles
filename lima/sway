@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+export LIMA_HOME="$root/lima/.state"
+ssh_config="$LIMA_HOME/sway/ssh.config"
+remote=(ssh -F "$ssh_config" lima-sway)
+# Reap the bar's long-lived module processes along with the compositor.
+session=(systemd-run --user --quiet --pipe --wait --collect --setenv=WAYLAND_DISPLAY
+    dbus-run-session -- bash sway-test/lima/sway-session)
+
+# Keep desktop service chatter out of successful runs, but show failures in full.
+run_session() {
+    local log="$LIMA_HOME/$1.log"
+    shift
+    "$@" >"$log" 2>&1 || { cat "$log" >&2; return 1; }
+}
+
+case ${1:-} in
+    up|check|view|shell|stop) ;;
+    *) echo "Usage: lima/sway {up|check [file.png]|view|shell [command ...]|stop}" >&2; exit 2 ;;
+esac
+
+# Serialize startup, config installation and the shared screenshot across agents.
+mkdir -p -m 700 "$LIMA_HOME"
+exec 9>"$LIMA_HOME/sway.lock"
+flock 9
+if [[ $1 == stop ]]; then
+    exec limactl stop sway
+fi
+instance=sway
+[[ -f $LIMA_HOME/sway/lima.yaml ]] || instance="$root/lima/sway.yaml"
+# The host agent and QEMU outlive this script and must not inherit the lock.
+limactl start -y "$instance" 9>&-
+
+# Copy the working tree, including uncommitted edits, but never the VM itself.
+(
+    cd "$root"
+    rsync -acR --delete --exclude='*.log' --exclude=__pycache__ \
+        -e "ssh -F '$ssh_config'" Makefile bootstrap/fonts lima/sway-session \
+        sway swaync waybar wofi xkb lima-sway:sway-test/
+)
+"${remote[@]}" bash sway-test/lima/sway-session setup
+
+case $1 in
+    check)
+        png=${2:-"$LIMA_HOME/sway.png"}
+        run_session check "${remote[@]}" "${session[@]}" check
+        grep 'Bar configured' "$LIMA_HOME/check.log"
+        "${remote[@]}" 'cat sway-test/sway.png' > "$png"
+        echo "Screenshot: $png"
+        ;;
+    view)
+        exec 9>&-
+        run_session view waypipe --no-gpu --compress none --threads 1 \
+            "${remote[@]}" "${session[@]}" view
+        ;;
+    shell)
+        exec 9>&-
+        shift
+        exec limactl shell sway -- "$@"
+        ;;
+esac

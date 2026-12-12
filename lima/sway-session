@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Runs inside the Ubuntu guest, from ~/sway-test.
+set -euo pipefail
+cd "$HOME/sway-test"
+
+if [[ $1 == setup ]]; then
+    if [[ ! -e .provisioned ]]; then
+        sudo apt-get -o Acquire::Languages=none update
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            make ghostty waypipe dbus-user-session xwayland pipewire-pulse wireplumber
+        make bootstrap-sway SWAY_APT_FLAGS="-y --no-install-recommends"
+        systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
+        touch .provisioned
+    fi
+    make -s install-sway
+    exit
+fi
+
+export WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo
+export XDG_CURRENT_DESKTOP=sway
+unset SWAYSOCK DISPLAY
+config="$HOME/.config/sway/config"
+if [[ $1 == view ]]; then
+    # Cloud users have no password with which to unlock an idle session.
+    mkdir -p .preview-bin
+    ln -sf /usr/bin/true .preview-bin/swayidle
+    export PATH="$PWD/.preview-bin:$PATH" WLR_BACKENDS=wayland
+    # Closing a nested window removes its output but leaves Sway running.
+    export SWAYSOCK="$XDG_RUNTIME_DIR/preview-$$.sock"
+    (
+        until [[ -S $SWAYSOCK ]]; do sleep .1; done
+        while swaymsg -q -t subscribe '["output"]'; do
+            if [[ $(swaymsg -r -t get_outputs) == '[]' ]]; then
+                kill -TERM "$$"
+                break
+            fi
+        done
+    ) &
+    exec sway -c "$config"
+fi
+
+unset WAYLAND_DISPLAY
+export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
+sway -C -c "$config"
+# Give this compositor its own sockets, even if a preview is open.
+runtime=$(mktemp -d "$XDG_RUNTIME_DIR/check.XXXXXXXX")
+export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+export XDG_RUNTIME_DIR="$runtime"
+export SWAYSOCK="$runtime/ipc.sock"
+sway -c "$config" >sway.log 2>&1 &
+pid=$!
+cleanup() {
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" || true
+    rm -rf "$runtime"
+}
+trap cleanup EXIT
+
+# Wait for the configured bar, not just for the compositor's IPC socket.
+for ((i=0; i<120; i++)); do
+    kill -0 "$pid" 2>/dev/null || break
+    if grep -q 'Bar configured .* for output: HEADLESS-' sway.log; then
+        # Tray and custom modules populate asynchronously after the first frame.
+        sleep 2
+        swaymsg -p -t get_outputs
+        WAYLAND_DISPLAY=wayland-1 grim sway.png
+        pgrep -P "$pid" -x waybar >/dev/null || break
+        grep 'Bar configured' sway.log
+        exit 0
+    fi
+    sleep .25
+done
+cat sway.log >&2
+exit 1
