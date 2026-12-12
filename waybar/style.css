@@ -1,169 +1,78 @@
-* {
-    border: none;
-    border-radius: 0;
-    min-height: 0;
-    font-family: "iosevka nerd font";
-    font-weight: bold;
-    font-size: 14px;
-    padding: 0;
-}
+@import "colors.css";
 
 window#waybar {
-    background-color: #1a1b26;
-    opacity: 0.9;
-}
-
-tooltip {
-    background-color: #1d2021;
-    border: 2px solid #7c6f64;
-}
-
-#clock,
-#tray,
-#battery,
-#network,
-#pulseaudio,
-.custom-spotify,
-#custom-spotify,
-#custom-todos {
-    margin: 6px 6px 6px 0px;
-    padding: 2px 8px;
-    background: black;
-    border-radius: 6px;
-}
-
-#memory,
-#cpu,
-#temperature,
-#backlight {
-    margin: 6px 0px 6px 0px;
-    padding: 2px 8px;
-}
-
-#workspaces,
-#clock,
-#custom-todos {
-    background: black;
-    margin: 6px 0px 6px 6px;
-}
-
-#workspaces {
     background: transparent;
+    color: @text;
+    font-weight: bold;
+    text-shadow: 0 1px 3px @mantle;
 }
 
-#clock,
-#custom-todos {
-    color: #c7ab7a;
+.modules-left { margin-left: 6px; }
+.modules-right { margin-right: 6px; }
+
+#workspaces button,
+#custom-launcher, #mode, #scratchpad, #mpris, #clock, #custom-todos,
+#tray, #custom-notification, #bluetooth, #pulseaudio, #network,
+#backlight, #cpu, #battery {
+    min-height: 0;
+    min-width: 0;
+    margin: 3px 0;
+    padding: 0 9px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    box-shadow: none;
+    transition: background-color 150ms ease, color 150ms ease;
 }
 
 #workspaces button {
-    all: initial;
-    min-width: 0;
-    box-shadow: inset 0 -3px transparent;
-    padding: 4px 4px;
-    color: #c7ab7a;
-    background: black;
-    margin: 2px 2px;
-    border-radius: 6px;
+    color: @text;
+    padding: 0 3px;
+    min-width: 19px;
+    text-shadow: 0 1px 3px @mantle;
+}
+
+#workspaces button.persistent, #mpris.paused,
+#bluetooth.off, #bluetooth.disabled, #pulseaudio.muted { color: @muted; }
+
+#custom-launcher, #workspaces button.visible, #bluetooth.connected { color: @blue; }
+#custom-launcher { font-size: 21px; padding: 0 13px 0 9px; }
+#custom-notification, #bluetooth, #pulseaudio, #network, #backlight, #cpu {
+    font-size: 18px;
+}
+#mode, #scratchpad, #custom-todos { color: @mauve; }
+#mpris.playing, #battery.charging, #battery.plugged { color: @green; }
+#battery.warning.discharging, #custom-notification.notification { color: @yellow; }
+#network.disconnected, #battery.critical.discharging, #cpu.critical { color: @red; }
+
+#workspaces button:hover,
+#custom-launcher:hover, #scratchpad:hover, #mpris:hover, #clock:hover,
+#custom-todos:hover, #custom-notification:hover, #bluetooth:hover,
+#pulseaudio:hover, #network:hover, #backlight:hover, #cpu:hover, #battery:hover {
+    background: alpha(@surface, 0.9);
+    color: @blue;
 }
 
 #workspaces button.focused {
-    color: #00aaff;
+    background: @blue;
+    color: @base;
+    text-shadow: none;
 }
 
 #workspaces button.urgent {
-    background-color: #e78a4e;
+    background: @red;
+    color: @base;
+    text-shadow: none;
 }
 
-#clock {
-    color: #d4be98;
+tooltip {
+    background: @base;
+    border: 1px solid @selection;
+    border-radius: 8px;
 }
 
-#battery {
-    background-color: #739900;
-    border: 2px solid black;
+tooltip label {
+    color: @text;
+    padding: 5px;
+    text-shadow: none;
 }
-
-#cpu,
-#memory,
-#network,
-#pulseaudio,
-#temperature,
-#backlight {
-    background-color: black;
-    color: #b37c12;
-}
-
-#cpu.critical,
-#memory.critical,
-#temperature.critical,
-#backlight.critical {
-    background-color: #ddc7a1;
-    color: #c14a4a;
-}
-
-#battery.warning,
-#battery.critical,
-#battery.urgent {
-    background-color: #ddc7a1;
-    color: #c14a4a;
-}
-
-#custom-power {
-    color: #ddc7a1;
-    padding-right: 2px;
-}
-
-#custom-notification {
-    font-family: "NotoSansMono Nerd Font";
-    color: #c14a4a;
-    margin: 6px 6px 6px 6px;
-    padding-left: 5px;
-    padding-right: 5px;
-    background: black;
-    border-radius: 6px;
-}
-
-.custom-spotify,
-#custom-spotify {
-    font-family: "NotoSansMono Nerd Font";
-    color: #00d402;
-    padding-left: 10px;
-    padding-right: 5px;
-    margin-left: 5px;
-    margin-right: 5px;
-}
-
-
-#custom-voxtype {
-    padding: 0 10px;
-}
-
-#custom-voxtype.recording {
-    color: #ff5555;
-    animation: pulse 1s ease-in-out infinite;
-}
-
-#custom-voxtype.transcribing {
-    color: #f1fa8c;
-}
-
-#custom-voxtype.idle {
-    color: #50fa7b;
-}
-
-#custom-voxtype.stopped {
-    color: #6272a4;
-}
-
-/*@keyframes pulse {*/
-/**/
-/*    0%,*/
-/*    100% {*/
-/*        opacity: 1;*/
-/*    }*/
-/**/
-/*    50% {*/
-/*        opacity: 0.5;*/
-/*    }*/
-/*}*/

@@ -1,0 +1,17 @@
+/* Catppuccin Mocha · shared by Waybar and SwayNC */
+@define-color base #1e1e2e;
+@define-color mantle #161622;
+@define-color surface #313244;
+@define-color selection #45475a;
+@define-color muted #9399b2;
+@define-color text #cdd6f4;
+@define-color blue #89b4fa;
+@define-color mauve #cba6f7;
+@define-color green #a6e3a1;
+@define-color yellow #f9e2af;
+@define-color red #f38ba8;
+
+* {
+    font-family: "MonaspiceAr Nerd Font Mono", "JetBrainsMono Nerd Font", monospace;
+    font-size: 14px;
+}

@@ -1,1 +1,11 @@
 stylesheet=style.css
+width=560
+height=386
+prompt=Applications
+term=ghostty
+allow_images=true
+image_size=24
+insensitive=true
+matching=fuzzy
+hide_scroll=true
+no_actions=true

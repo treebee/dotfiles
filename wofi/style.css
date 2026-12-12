@@ -1,33 +1,47 @@
-window {
-    margin: 5px;
-    background-color: #1c0c0c;
-    opacity: 0.9;
-    border: 5px solid black;
-    color: slategray;
+/* Wofi loads CSS from memory, so relative imports depend on the launch directory. */
+@define-color base #1e1e2e;
+@define-color surface #313244;
+@define-color selection #45475a;
+@define-color text #cdd6f4;
+@define-color blue #89b4fa;
+
+* {
+    font-family: "MonaspiceAr Nerd Font Mono", "JetBrainsMono Nerd Font", monospace;
+    font-size: 14px;
 }
+
+window {
+    background: @base;
+    color: @text;
+    border: 2px solid @blue;
+    border-radius: 12px;
+}
+
+#outer-box { margin: 12px; }
+#inner-box { background: transparent; }
 
 #input {
-    margin: 5px;
-    border: 2px solid black;
-    background-color: black;
-    color: orange;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    color: @text;
+    caret-color: @blue;
+    background: @surface;
+    border: none;
+    border-radius: 7px;
+    box-shadow: none;
 }
 
-#inner-box {
-    margin: 5px;
+#input image { color: @blue; }
+#input selection { background: @selection; }
+
+#entry {
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: background-color 120ms ease;
 }
 
-#outer-box {
-    margin: 5px;
-    border: 2px solid black;
-    background-color: black;
-}
-
-#scroll {
-    margin: 5px;
-    background-color: black;
-}
-
-#text {
-    margin: 5px;
-}
+#img { margin-right: 12px; }
+#text { color: @text; }
+#entry:hover { background: @surface; }
+#entry:selected { background: @blue; }
+#entry:selected #text { color: @base; font-weight: bold; }

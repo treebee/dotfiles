@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 
-pushd /tmp/
-  mkdir monaspace
-  pushd monaspace
-    wget https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/Monaspace.tar.xz
-    tar xf Monaspace.tar.xz
-    cp -f *.otf ~/.fonts/.
-    sudo fc-cache -f -v
-  popd
-popd
+set -euo pipefail
+
+fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/Monaspace"
+archive=$(mktemp)
+trap 'rm -f "$archive"' EXIT
+
+curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/Monaspace.tar.xz -o "$archive"
+echo "faeb907827a2a07ae64c8fa1a5ca48cd9e60c9084a24c48d779a30cf6bd0693a  $archive" | sha256sum -c -
+mkdir -p "$fonts"
+tar -xJf "$archive" -C "$fonts" --wildcards '*.otf'
+fc-cache -f "$fonts"

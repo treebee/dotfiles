@@ -5,16 +5,15 @@
   "control-center-margin-top": 10,
   "control-center-margin-bottom": 10,
   "control-center-margin-right": 10,
-  "notification-icon-size": 64,
+  "notification-icon-size": 40,
   "notification-body-image-height": 100,
   "notification-body-image-width": 200,
   "timeout": 10,
   "timeout-low": 5,
   "timeout-critical": 0,
-  "fit-to-screen": false,
-  "control-center-width": 500,
-  "control-center-height": 1033,
-  "notification-window-width": 500,
+  "fit-to-screen": true,
+  "control-center-width": 420,
+  "notification-window-width": 420,
   "keyboard-shortcuts": true,
   "image-visibility": "when-available",
   "transition-time": 200,
@@ -25,28 +24,23 @@
     "buttons-grid",
     "volume",
     "backlight",
-    "mpris"
+    "mpris",
+    "dnd",
+    "title",
+    "notifications"
   ],
   "widget-config": {
     "title": {
-      "text": "Notification Center",
+      "text": "Notifications",
       "clear-all-button": true,
       "button-text": "󰆴 Clear"
     },
     "dnd": {
       "text": "Do Not Disturb"
     },
-    "label": {
-      "max-lines": 1,
-      "text": "Notification Center"
-    },
     "mpris": {
-      "image-size": 100,
-      "image-radius": 0,
-      "blacklist": [
-        "kew",
-        "firefox"
-      ]
+      "image-size": 64,
+      "image-radius": 6
     },
     "volume": {
       "label": "󰕾"
@@ -56,47 +50,27 @@
     },
     "buttons-grid": {
       "actions": [
-        {
-          "label": "󰐥",
-          "command": "systemctl poweroff"
-        },
-        {
-          "label": "󰜉",
-          "command": "systemctl reboot"
-        },
-        {
-          "label": "󰌾",
-          "command": "swaylock-corrupter"
-        },
-        {
-          "label": "󰍃",
-          "command": "swaymsg exit"
-        },
-        {
-          "label": "󰆴",
-          "command": "swaync-client -C"
-        },
+        { "label": "󰖩", "command": "swaync-client -cp; ghostty -e nmtui" },
+        { "label": "", "command": "swaync-client -cp; blueman-manager" },
         {
           "label": "󰕾",
-          "command": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
-          "type": "toggle"
+          "command": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
         },
         {
           "label": "󰍬",
-          "command": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
-          "type": "toggle"
-        },
-        {
-          "label": "󰖩",
-          "command": "iwgtk"
-        },
-        {
-          "label": "󰂯",
-          "command": "blueman-manager"
+          "command": "pactl set-source-mute @DEFAULT_SOURCE@ toggle"
         },
         {
           "label": "",
-          "command": "kooha"
+          "command": "swaync-client -cp; if command -v kooha >/dev/null; then kooha; else sh ~/.config/sway/screenshot region; fi"
+        },
+        {
+          "label": "󰌾",
+          "command": "swaync-client -cp; swaylock -f -C ~/.config/sway/lock.conf"
+        },
+        {
+          "label": "󰐥",
+          "command": "swaync-client -cp; swaynag -m 'Session' -B 'Log out' 'swaymsg exit' -B 'Restart' 'systemctl reboot' -B 'Power off' 'systemctl poweroff'"
         }
       ]
     }

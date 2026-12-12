@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+if [ "${1:-}" = region ]; then
+    geometry=$(slurp -b 1e1e2e88 -c 89b4faff -w 2) || exit 0
+    set -- -g "$geometry"
+fi
+
+dir="$HOME/Pictures/screenshots"
+mkdir -p "$dir"
+file="$dir/$(date +%Y-%m-%d_%H-%M-%S-%N).png"
+grim "$@" "$file"
+wl-copy --type image/png < "$file"
+notify-send -i "$file" "Screenshot copied" "${file##*/}"

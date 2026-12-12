@@ -1,318 +1,88 @@
-@define-color cc-bg rgba(26, 27, 38, 1);
-@define-color noti-border-color rgba(255, 255, 255, 0.15);
-@define-color noti-bg rgb(17, 17, 27);
-@define-color noti-bg-darker rgb(43, 43, 57);
-@define-color noti-bg-hover rgb(27, 27, 43);
-@define-color noti-bg-focus rgba(27, 27, 27, 0.6);
-@define-color noti-close-bg rgba(255, 255, 255, 0.1);
-@define-color noti-close-bg-hover rgba(255, 255, 255, 0.15);
-@define-color text-color rgba(169, 177, 214, 1);
-@define-color text-color-disabled rgb(150, 150, 150);
-@define-color bg-selected rgb(0, 128, 255);
+@import "../waybar/colors.css";
 
-* {
-    font-family: JetBrainsMono NFM SemiBold;
+.control-center, .notification {
+    color: @text;
+    background: @base;
+    border: 1px solid @selection;
+    border-radius: 12px;
 }
 
-.control-center .notification-row:focus,
-.control-center .notification-row:hover {
-    opacity: 1;
-    background: @noti-bg-darker;
-}
-
-.notification-row {
-    outline: none;
-    margin: 0px;
-    padding: 0px;
-}
+.control-center { padding: 6px; }
+.control-center-list, .floating-notifications,
+.notification-row, .notification-content { background: transparent; }
+.blank-window { background: alpha(@mantle, 0.15); }
 
 .notification {
-    background: @cc-bg;
-    border: 2px solid #34548a;
-    border-radius: 0px;
-    margin: 3px -2px 3px 0px;
+    margin: 5px 8px;
+    border-left: 3px solid @blue;
 }
 
-.notification-content {
-    background: @cc-bg;
-}
+.control-center .notification { background: @surface; }
+.notification.critical { border-left-color: @red; }
+.notification.low { border-left-color: @muted; }
 
-.notification-default-action {
-    margin: 0;
-    padding: 0;
-    border-radius: 0px;
-}
-
-.close-button {
-    background: #f7768e;
-    color: @cc-bg;
+.notification-default-action, .notification-action,
+.control-center button, .close-button {
+    padding: 8px;
+    background: transparent;
+    color: @text;
     text-shadow: none;
-    padding: 0px;
-    border-radius: 0px;
-    margin-top: 5px;
-    margin-right: 5px;
-}
-
-.close-button:hover {
     box-shadow: none;
-    background: #f7768e;
-    transition: all 0.15s ease-in-out;
     border: none;
+    border-radius: 8px;
+    transition: background-color 150ms ease;
 }
 
-.notification-action {
-    border: 2px solid #34548a;
-    border-top: none;
-    border-radius: 0px;
+.notification-default-action:hover, .notification-action:hover,
+.control-center button:hover { background: @selection; }
+.notification-action { color: @blue; }
+.image { margin-right: 10px; }
+.summary { font-weight: bold; color: @text; }
+.body { color: @text; }
+.time { font-size: 12px; color: @muted; margin-right: 18px; }
+.control-center-list-placeholder { color: @muted; }
+
+.close-button, .control-center .close-button {
+    margin: 6px;
+    padding: 4px;
+    background: @selection;
+    color: @text;
 }
 
-.notification-default-action:hover,
-.notification-action:hover {
-    color: #7aa2f7;
-    background: @cc-bg;
+.close-button:hover, .control-center .close-button:hover,
+.widget-title button:hover { background: @red; color: @base; }
+
+.widget-title, .widget-dnd, .widget-mpris, .widget-buttons-grid,
+.widget-volume, .widget-backlight {
+    margin: 4px 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: @text;
+    background: @surface;
 }
 
-.notification-default-action {
-    border-radius: 5px;
-    margin: 0px;
+.widget-buttons-grid { padding: 5px; }
+.widget-buttons-grid button { color: @blue; }
+.widget-buttons-grid button label, .widget-volume label, .widget-backlight label {
+    font-size: 19px;
 }
+.widget-buttons-grid button:hover { background: @blue; color: @base; }
+.widget-volume, .widget-backlight { color: @blue; }
+.widget-mpris-title, .widget-title label { font-weight: bold; color: @mauve; }
+.widget-mpris-subtitle { color: @text; }
+.widget-title { background: transparent; padding: 2px 0; }
+.widget-title button { background: @surface; }
 
-.notification-default-action:not(:only-child) {
-    border-bottom-left-radius: 7px;
-    border-bottom-right-radius: 7px;
-}
-
-.notification-action:first-child {
-    border-bottom-left-radius: 10px;
-    background: #1b1b2b;
-}
-
-.notification-action:last-child {
-    border-bottom-right-radius: 10px;
-    background: #1b1b2b;
-}
-
-.inline-reply {
-    margin-top: 8px;
-}
-
-.inline-reply-entry {
-    background: @noti-bg-darker;
-    color: @text-color;
-    caret-color: @text-color;
-    border: 1px solid @noti-border-color;
-    border-radius: 5px;
-}
-
-.inline-reply-button {
-    margin-left: 4px;
-    background: @noti-bg;
-    border: 1px solid @noti-border-color;
-    border-radius: 5px;
-    color: @text-color;
-}
-
-.inline-reply-button:disabled {
-    background: initial;
-    color: @text-color-disabled;
-    border: 1px solid transparent;
-}
-
-.inline-reply-button:hover {
-    background: @noti-bg-hover;
-}
-
-.image {
-    border-radius: 0px;
-    margin-right: 10px;
-}
-
-.summary {
-    font-size: 16px;
-    font-weight: 700;
-    background: transparent;
-    color: rgba(158, 206, 106, 1);
-    text-shadow: none;
-}
-
-.time {
-    font-size: 16px;
-    font-weight: 700;
-    background: transparent;
-    color: @text-color;
-    text-shadow: none;
-    margin-right: 18px;
-}
-
-.body {
-    font-size: 15px;
-    font-weight: 400;
-    background: transparent;
-    color: @text-color;
-    text-shadow: none;
-}
-
-.control-center {
-    background: @cc-bg;
-    border: 2px solid #34548a;
-    border-radius: 0px;
-}
-
-.control-center-list {
-    background: transparent;
-}
-
-.control-center-list-placeholder {
-    opacity: 0.5;
-}
-
-.floating-notifications {
-    background: transparent;
-}
-
-.blank-window {
-    background: alpha(black, 0.1);
-}
-
-.widget-title {
-    color: #7aa2f7;
-    background: @noti-bg-darker;
-    padding: 5px 10px;
-    margin: 10px 10px 5px 10px;
-    font-size: 1.5rem;
-    border-radius: 5px;
-}
-
-.widget-title>button {
-    font-size: 1rem;
-    color: @text-color;
-    text-shadow: none;
-    background: @noti-bg;
-    box-shadow: none;
-    border-radius: 5px;
-}
-
-.widget-title>button:hover {
-    background: #f7768e;
-    color: @cc-bg;
-}
-
-.widget-dnd {
-    background: @noti-bg-darker;
-    padding: 5px 10px;
-    margin: 5px 10px;
-    border-radius: 5px;
-    font-size: large;
-    color: #7aa2f7;
-}
-
-.widget-dnd>switch {
-    border-radius: 5px;
-    background: #7aa2f7;
-}
-
-.widget-dnd>switch:checked {
-    background: #f7768e;
-    border: 1px solid #f7768e;
-}
-
-.widget-dnd>switch slider,
-.widget-dnd>switch:checked slider {
-    background: @cc-bg;
-    border-radius: 5px;
-}
-
-.widget-label {
-    margin: 10px 10px 5px 10px;
-}
-
-.widget-label>label {
-    font-size: 1rem;
-    color: @text-color;
-}
-
-.widget-mpris {
-    color: @text-color;
-    background: @noti-bg-darker;
-    padding: 5px 10px;
-    margin: 5px 10px 5px 10px;
-    border-radius: 0px;
-    box-shadow: none;
-}
-
-.widget-mpris>box>button {
-    border-radius: 5px;
-}
-
-.widget-mpris-player {
-    padding: 5px 10px;
-    margin: 10px;
-    border-radius: 0px;
-    box-shadow: none;
-}
-
-.widget-mpris-title {
-    font-weight: 700;
-    font-size: 1.25rem;
-}
-
-.widget-mpris-subtitle {
-    font-size: 1.1rem;
-}
-
-.widget-mpris-album-art {
-    border-radius: 0px;
-}
-
-.widget-buttons-grid {
-    font-size: x-large;
-    padding: 5px;
-    margin: 10px 10px 5px 10px;
-    border-radius: 0px;
-    background: @noti-bg-darker;
-}
-
-.widget-buttons-grid>flowbox>flowboxchild>button {
-    margin: 3px;
-    background: @cc-bg;
-    border-radius: 0px;
-    color: @text-color;
-}
-
-.widget-buttons-grid>flowbox>flowboxchild>button:hover {
-    background: rgba(122, 162, 247, 1);
-    color: @cc-bg;
-}
-
-.widget-buttons-grid>flowbox>flowboxchild>button:checked {
-    background: rgb(158, 206, 106);
-    color: @cc-bg;
-}
-
-.widget-menubar>box>.menu-button-bar>button {
+.widget-dnd switch, .control-center scale trough {
+    background: @selection;
     border: none;
-    background: transparent;
+    border-radius: 12px;
 }
 
-.topbar-buttons>button {
+.control-center scale trough { min-height: 6px; }
+.control-center scale highlight, .widget-dnd switch:checked { background: @blue; }
+.control-center scale slider, .widget-dnd switch slider {
+    background: @text;
     border: none;
-    background: transparent;
-}
-
-.widget-volume {
-    background: @noti-bg-darker;
-    padding: 5px;
-    margin: 5px 10px;
-    border-radius: 0px;
-    font-size: 2rem;
-    color: #7aa2f7;
-}
-
-.widget-backlight {
-    background: @noti-bg-darker;
-    padding: 5px;
-    margin: 5px 10px;
-    border-radius: 0px;
-    font-size: 2rem;
-    color: #7aa2f7;
+    box-shadow: none;
 }

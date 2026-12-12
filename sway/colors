@@ -1,0 +1,16 @@
+# Catppuccin Mocha · Omarchy
+set $base     #1e1e2e
+set $surface  #313244
+set $muted    #585b70
+set $text     #cdd6f4
+set $blue     #89b4fa
+set $mauve    #cba6f7
+set $red      #f38ba8
+
+#                       border    background text   indicator child_border
+client.focused          $blue     $blue      $base  $mauve    $blue
+client.focused_inactive $muted    $surface   $text  $muted    $muted
+client.unfocused        $surface  $base      $text  $surface  $surface
+client.urgent           $red      $red       $base  $red      $red
+client.placeholder      $surface  $base      $text  $surface  $surface
+client.background       $base

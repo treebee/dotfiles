@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 
 import argparse
+import html
 import json
 import os
 import sys
@@ -164,8 +165,12 @@ def handle_toggle(args):
 
 
 def _current_to_data(todo):
+    # A blank line hides the module (including its icon) until the next task.
+    if not todo.strip():
+        return ""
     data = json.loads(todo)
     data["text"] = data.pop("todo")
+    data["tooltip"] = html.escape(data["text"])
     return json.dumps(data)
 
 
@@ -181,9 +186,7 @@ def monitor_state_file(state_path: Path):
         last_mtime = state_path.stat().st_mtime
         last_content = current_content
     except FileNotFoundError:
-        print(
-            "{}", flush=True
-        )  # Print empty JSON object if file doesn't exist initially
+        print("", flush=True)
         last_mtime = -1  # Mark as non-existent
     except (IOError, OSError) as e:
         print(f"Error during initial read of {state_path}: {e}", file=sys.stderr)
@@ -194,7 +197,7 @@ def monitor_state_file(state_path: Path):
             # Check if file exists now
             if not state_path.exists():
                 if last_mtime != -1:  # It existed before, now deleted
-                    print("{}", flush=True)  # Print empty object as it's gone
+                    print("", flush=True)
                     last_mtime = -1
                     last_content = "{}"
             else:
