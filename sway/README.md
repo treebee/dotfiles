@@ -4,7 +4,7 @@ From the dotfiles root on the work laptop (Ubuntu 24.04 or newer):
 
 ```sh
 make bootstrap-sway    # Ubuntu packages and Monaspace Nerd Fonts
-make install-sway      # Sway, Waybar, Wofi, SwayNC, us-prog and ~/bin/todos.py
+make install-sway      # Sway, Rofi, Waybar, Wofi, SwayNC, us-prog and ~/bin/todos.py
 sway -C -c ~/.config/sway/config
 ```
 
@@ -46,7 +46,7 @@ to end `view`; idle locking is disabled there.
 
 | Shortcut | Action |
 | --- | --- |
-| Alt+D / Alt+Shift+D | Applications / run a command |
+| Alt+D / Alt+Shift+D | Search the app grid / run a command |
 | Alt+Shift+V | Pick an item from clipboard history, then paste normally |
 | Alt+Shift+N | Notification history and quick settings |
 | Alt+Shift+G / Print | Save a region / desktop as PNG and copy it |
@@ -56,6 +56,9 @@ to end `view`; idle locking is disabled there.
 Screenshots go to `~/Pictures/screenshots/`. The session locks after five
 minutes and powers down the displays after ten.
 
+- **Launcher:** click the Ubuntu icon or press `Alt+D`. Type to filter, use
+  the arrow keys to select, then press Enter or click an app. Escape closes
+  the grid. Rofi uses `sway/apps.rasi` and Papirus icons.
 - **Clock:** hover for the calendar; click for the date and week number.
 - **Bell:** click for the panel, right-click for Do Not Disturb.
 - **Audio:** scroll for volume, click for the mixer, middle-click to mute output,

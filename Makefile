@@ -73,6 +73,7 @@ install-i3:
 .PHONY: bootstrap-sway install-sway install-waybar
 bootstrap-sway:
 	sudo apt install $(SWAY_APT_FLAGS) sway swaybg swayidle swaylock waybar wofi sway-notification-center \
+		rofi papirus-icon-theme \
 		network-manager network-manager-gnome blueman brightnessctl btop pavucontrol \
 		pulseaudio-utils playerctl grim slurp libnotify-bin cliphist wl-clipboard \
 		python3 fontconfig curl xz-utils

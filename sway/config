@@ -4,7 +4,7 @@ set $down j
 set $up k
 set $right l
 set $term ghostty
-set $menu wofi --show drun
+set $menu rofi -show drun -theme ~/.config/sway/apps.rasi
 set $lock swaylock -f -C ~/.config/sway/lock.conf
 
 include /etc/sway/config-vars.d/*

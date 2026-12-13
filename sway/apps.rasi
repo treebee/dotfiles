@@ -1,0 +1,78 @@
+configuration {
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    application-fallback-icon: "application-x-executable";
+    drun-display-format: "{name}";
+    disable-history: true;
+    terminal: "ghostty";
+
+    kb-move-char-back: "Control+b";
+    kb-move-char-forward: "Control+f";
+    kb-row-left: "Left";
+    kb-row-right: "Right";
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+}
+
+* {
+    font: "MonaspiceAr Nerd Font Mono 9";
+    text-color: #cdd6f4;
+    background-color: transparent;
+    spacing: 0px;
+}
+
+window {
+    width: calc(95% min 900px);
+    height: calc(95% min 594px);
+    border: 2px;
+    border-color: #cdd6f4;
+    background-color: #1e1e2e;
+    padding: 18px 22px 24px;
+}
+
+mainbox {
+    children: [ inputbar, listview ];
+    spacing: 4px;
+}
+
+inputbar {
+    children: [ entry ];
+    background-color: #272738;
+    padding: 8px 10px;
+}
+
+entry {
+    font: "MonaspiceAr Nerd Font Mono 12";
+    placeholder: "Search apps…";
+    placeholder-color: #9399b2;
+}
+
+listview {
+    columns: 7;
+    lines: 4;
+    flow: horizontal;
+    fixed-columns: true;
+    fixed-height: true;
+}
+
+element {
+    orientation: vertical;
+    padding: 14px 5px 28px;
+    spacing: 8px;
+    cursor: pointer;
+}
+
+element-icon {
+    size: 56px;
+}
+
+element-text {
+    horizontal-align: 0.5;
+    padding: 3px 0px;
+}
+
+element-text selected {
+    text-color: #89b4fa;
+    background-color: #313244;
+}
