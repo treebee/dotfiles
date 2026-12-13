@@ -20,6 +20,12 @@ The current directory must be covered by a writable bind. If it is not, the
 script offers to whitelist it for one run or permanently. Non-interactive
 runs fail with guidance instead of silently granting access.
 
+Sandbox ``/tmp`` persists between runs of the same agent profile. Access its
+files on the host at ``~/.cache/bwrap-agent/tmp/<profile>/`` (or under
+``$XDG_CACHE_HOME``). For example, ``--shell`` uses ``shell`` and both
+``opencode`` and ``opencode2`` use ``opencode2``. The host's own ``/tmp``
+is not shared.
+
 Configuration
 =============
 
@@ -92,6 +98,7 @@ import pwd
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -699,6 +706,31 @@ def is_broad_path(path: Path, home: Path) -> bool:
     return resolved == home.resolve() or resolved in BROAD_PATHS
 
 
+def get_sandbox_tmp(profile: AgentProfile, home: Path) -> Path:
+    """Create a private, persistent /tmp without following sandbox-owned links."""
+    cache = Path(env("XDG_CACHE_HOME") or home / ".cache")
+    if not cache.is_absolute():
+        cache = home / ".cache"
+    if profile.name in ("", ".", "..") or "/" in profile.name:
+        raise SandboxError(f"invalid profile name: {profile.name!r}")
+
+    path = cache
+    for component in ("bwrap-agent", "tmp", profile.name):
+        path /= component
+        try:
+            path.mkdir(mode=0o700, parents=True, exist_ok=True)
+            info = path.lstat()
+        except OSError as exc:
+            raise SandboxError(f"failed to prepare {path}: {exc}") from exc
+        if (
+            not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+        ):
+            raise SandboxError(f"expected a private, user-owned directory at {path}")
+    return path
+
+
 def get_default_binds(
     profile: AgentProfile,
     home: Path,
@@ -712,7 +744,7 @@ def get_default_binds(
         ("--proc", "/proc"),
         Tmpfs("/dev/shm"),
         Tmpfs("/run"),
-        Tmpfs("/tmp"),
+        RWBindConfig(get_sandbox_tmp(profile, home), "/tmp", create=False),
         ROBindConfig("/sys/dev/char"),
         ROBindConfig("/sys/devices"),
         ROBindConfig("/sys/class"),
@@ -1412,28 +1444,26 @@ def run(options: argparse.Namespace) -> int:
             if not options.no_dbus:
                 dbus_proxy = stack.enter_context(DBusProxy(session_dir))
 
-            if ssh_agent is not None and ssh_agent.socket is not None:
-                binds.append(ROBindConfig(ssh_agent.socket))
-
-            if dbus_proxy is not None and dbus_proxy.socket is not None:
-                binds.append(ROBindConfig(dbus_proxy.socket))
-
-            binds = dedupe_binds(binds)
-
+            # Keep per-session socket mount points out of persistent /tmp.
+            socket_dir = Path("/run/bwrap-agent")
             env_args = get_env_args(profile, options, config, home, runtime_dir, cwd)
             if ssh_agent is not None and ssh_agent.socket is not None:
-                env_args.extend(("--setenv", "SSH_AUTH_SOCK", str(ssh_agent.socket)))
+                ssh_socket = socket_dir / ssh_agent.socket.name
+                binds.append(ROBindConfig(ssh_agent.socket, ssh_socket))
+                env_args.extend(("--setenv", "SSH_AUTH_SOCK", str(ssh_socket)))
             if dbus_proxy is not None and dbus_proxy.socket is not None:
+                bus_socket = socket_dir / dbus_proxy.socket.name
+                binds.append(ROBindConfig(dbus_proxy.socket, bus_socket))
                 env_args.extend(
                     (
                         "--setenv",
                         "DBUS_SESSION_BUS_ADDRESS",
-                        f"unix:path={dbus_proxy.socket}",
+                        f"unix:path={bus_socket}",
                     )
                 )
 
             bwrap_args = build_bwrap_args(
-                binds,
+                dedupe_binds(binds),
                 command,
                 options,
                 profile,

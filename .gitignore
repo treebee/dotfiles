@@ -21,3 +21,4 @@ herdr/session-snapshots/
 herdr/session.json
 herdr/herdr-server.log
 herdr/herdr.sock.agent
+lima/.state
