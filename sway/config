@@ -14,7 +14,7 @@ set $down j
 set $up k
 set $right l
 # Your preferred terminal emulator
-set $term ghostty
+set $term env GTK_IM_MODULE=simple ghostty
 # Your preferred application launcher
 # Note: pass the final command to swaymsg so that the resulting window can be opened
 # on the original workspace that the command was run on.
@@ -96,7 +96,10 @@ input "1:1:AT_Translated_Set_2_keyboard" {
     # Exit sway (logs you out of your Wayland session)
     bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
-    bindsym $mod+Shift+g exec slurp | grim -g - "$HOME/Pictures/screenshots/$(date +'%Y-%m-%d_%H:%M:%S').jpg"
+    bindsym $mod+Shift+g exec slurp | grim -g - "$HOME/Pictures/screenshots/$(date +'%Y-%m-%d_%H%M%S').jpg"
+
+    # New pam-agents task: title and body form
+    bindsym $mod+Shift+t exec $HOME/.local/bin/pam-agents-waybar add
 #
 # Moving around:
 #
@@ -210,6 +213,9 @@ mode "resize" {
 }
 bindsym $mod+r mode "resize"
 
+# dictation
+bindsym $mod+y exec hex dictation start
+bindsym --release $mod+y exec hex dictation stop
 #
 # Status Bar:
 #
@@ -246,5 +252,8 @@ bindsym $mod+Shift+n exec swaync-client -t -sw
 
 exec nm-applet --indicator
 exec wl-paste --watch cliphist store
-exec ghostty
+exec env GTK_IM_MODULE=simple ghostty
+
+for_window [app_id="pam-agents-waybar"] floating enable, resize set width 90 ppt height 70 ppt, move position center
+for_window [title="^Add pam-agents task$"] floating enable, move position center
 

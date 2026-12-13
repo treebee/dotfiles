@@ -47,6 +47,15 @@ if utils.is_work_laptop() then
 
     vim.lsp.config("pylsp", {
         cmd = { vim.env["HOME"] .. "/.local/share/uv/tools/solute-pyformat/bin/pylsp" },
+        settings = {
+            pylsp = {
+                plugins = {
+                    pylint = {
+                        enabled = false
+                    }
+                }
+            }
+        }
     })
 else
     -- Disable pycodestyle
@@ -54,6 +63,9 @@ else
         settings = {
             pylsp = {
                 plugins = {
+                    pylint = {
+                        enabled = false,
+                    },
                     pycodestyle = {
                         enabled = false,
                     },

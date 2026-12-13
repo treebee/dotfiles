@@ -17,9 +17,15 @@ if [[ $# -eq 1 ]]; then
     selected=$1
 else
     search_paths=(~ ~/workspace)
+    search_paths+=("/home/$USER/workspace")
+    search_paths+=("/home/$USER/workspace/bier-agent-home")
+    # Cursor agent worktrees are ~/.cursor/worktrees/<repo>/<id>/.git, too deep
+    # to show up in the home search (max-depth 4).
+    [[ -d "$HOME/.cursor/worktrees" ]] && search_paths+=("$HOME/.cursor/worktrees")
 
-    selected=$($fd -HI '.git$' --min-depth=1 --max-depth=3 --prune "${search_paths[@]}" |
-        sed -E 's/\.git\/?$//' | sed -e 's/\/$//' | fzf)
+    selected=$(for f in $($fd -HI .git$ --min-depth=1 --max-depth=4 --prune "${search_paths[@]}"); do
+        echo $f
+    done | uniq | sed -E 's/\.git\/?$//' | sed -e 's/\/$//' | fzf)
 fi
 
 if [[ -z $selected ]]; then
@@ -28,6 +34,13 @@ fi
 
 selected_name=$(basename "$selected" | tr . _)
 
+# The worktree directory name is an opaque id (e.g. cg4i). Include the repo
+# so the workspace label is distinguishable: <repo>_<id>.
+cursor_worktrees="$HOME/.cursor/worktrees/"
+if [[ "$selected" == "$cursor_worktrees"* ]]; then
+    rel=${selected#$cursor_worktrees}
+    selected_name=$(print -r -- "$rel" | tr '/.' __)
+fi
 echo "Selected: $selected"
 
 # init-workspace lives next to this script in the dotfiles repo; resolve the
