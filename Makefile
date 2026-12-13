@@ -140,10 +140,17 @@ install-hypr:
 	rm -rf ~/.config/hypr
 	ln -s `pwd`/hypr ~/.config/hypr
 
+.PHONY: install-pi
 install-pi:
-	mkdir -p ~/.pi
-	rm -rf ~/.pi/agent
-	ln -s `pwd`/pi/agent ~/.pi/agent
+	@if test -L "$(HOME)/.pi/agent"; then \
+		echo "Migrate ~/.pi/agent from a symlink to a real directory first." >&2; exit 1; \
+	fi
+	cd pi/agent/extensions/gondolin && npm ci --ignore-scripts --omit=optional
+	mkdir -p "$(HOME)/.pi/agent"
+	@set -e; for entry in extensions keybindings.json mcp.json settings.json skills themes; do \
+		src="$(CURDIR)/pi/agent/$$entry"; dst="$(HOME)/.pi/agent/$$entry"; \
+		test "$$src" -ef "$$dst" || ln -sT "$$src" "$$dst"; \
+	done
 
 install-agent-wrapper: ensure-local-bin
 	rm -f ~/.local/bin/bwrap_agent

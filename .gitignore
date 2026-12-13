@@ -1,6 +1,9 @@
 /nvim/plugin/packer_compiled.lua
 
 # pi state (configs in /pi/agent are tracked, state is not)
+/pi/agent/extensions/gondolin/node_modules/
+/pi/agent/models.json
+/pi/agent/npm/
 /pi/agent/sessions/
 /pi/agent/auth.json
 /pi/agent/crashes.json

@@ -1,13 +1,13 @@
 {
-  "collapseChangelog": true,
-  "quietStartup": true,
-  "lastChangelogVersion": "1.9.1",
-  "theme": "dark",
-  "defaultProvider": "opencode-go",
-  "defaultModel": "deepseek-v4.1-flash",
-  "defaultThinkingLevel": "max",
-  "packages": [
-    "npm:@plannotator/pi-extension"
-  ],
-  "radiusIntroShown": true
+    "collapseChangelog": true,
+    "quietStartup": true,
+    "lastChangelogVersion": "1.10.0",
+    "theme": "dark",
+    "defaultProvider": "opencode",
+    "defaultModel": "deepseek-v4.1-flash",
+    "defaultThinkingLevel": "max",
+    "packages": [
+        "npm:@plannotator/pi-extension"
+    ],
+    "radiusIntroShown": true
 }
