@@ -70,10 +70,21 @@ install-i3:
 	rm -rf ~/.i3
 	ln -s `pwd`/i3 ~/.i3
 
-install-sway:
-	rm -f ~/.config/sway ~/.config/swaync
-	ln -s `pwd`/sway ~/.config/sway
-	ln -s `pwd`/swaync ~/.config/swaync
+.PHONY: bootstrap-sway install-sway install-waybar
+bootstrap-sway:
+	sudo apt install $(SWAY_APT_FLAGS) sway swaybg swayidle swaylock waybar wofi sway-notification-center \
+		network-manager network-manager-gnome blueman brightnessctl btop pavucontrol \
+		pulseaudio-utils playerctl grim slurp libnotify-bin cliphist wl-clipboard \
+		python3 fontconfig curl xz-utils
+	bootstrap/fonts
+
+install-sway: install-waybar
+	mkdir -p ~/.config/xkb/symbols
+	test "$(CURDIR)/xkb/symbols/us-prog" -ef ~/.config/xkb/symbols/us-prog || \
+		ln -sT "$(CURDIR)/xkb/symbols/us-prog" ~/.config/xkb/symbols/us-prog
+	ln -sfnT "$(CURDIR)/sway" ~/.config/sway
+	ln -sfnT "$(CURDIR)/swaync" ~/.config/swaync
+	ln -sfnT "$(CURDIR)/wofi" ~/.config/wofi
 
 install-dunst:
 	rm -rf ~/.config/dunst
@@ -120,11 +131,9 @@ install-xkb:
 	ln -s `pwd`/xkb ~/.config/xkb
 
 install-waybar:
-	rm -f ~/.config/waybar
-	ln -s `pwd`/waybar ~/.config/waybar
-	rm -f ~/bin/todos.py
-	ln -s `pwd`/waybar/modules/todos.py ~/bin/todos.py
-	sudo apt install playerctl libplayerctl2 libplayerctl-dev
+	mkdir -p ~/.config ~/bin
+	ln -sfnT "$(CURDIR)/waybar" ~/.config/waybar
+	ln -sfnT "$(CURDIR)/waybar/modules/todos.py" ~/bin/todos.py
 
 install-hypr:
 	rm -rf ~/.config/hypr

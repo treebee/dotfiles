@@ -16,3 +16,8 @@ waybar/modules/media-player.log
 .elixir-tools
 __pycache__
 herdr/herdr-client.log
+herdr/.plugins.lock
+herdr/session-snapshots/
+herdr/session.json
+herdr/herdr-server.log
+herdr/herdr.sock.agent
