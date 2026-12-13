@@ -363,7 +363,7 @@ function createGondolinBashOps(vm: VM, localCwd: string, shellPath: string): Bas
 	};
 }
 
-export default function (pi: ExtensionAPI) {
+export default function gondolin(pi: ExtensionAPI, onReady?: (vm: VM) => void) {
 	const localCwd = process.cwd();
 	const localRead = createReadTool(localCwd);
 	const localWrite = createWriteTool(localCwd);
@@ -409,7 +409,8 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.on("session_start", async (_event, ctx) => {
-		await ensureVm(ctx);
+		const activeVm = await ensureVm(ctx);
+		onReady?.(activeVm);
 	});
 
 	pi.on("session_shutdown", async (_event, ctx) => {

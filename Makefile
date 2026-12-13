@@ -146,10 +146,16 @@ install-pi:
 		echo "Migrate ~/.pi/agent from a symlink to a real directory first." >&2; exit 1; \
 	fi
 	cd pi/agent/extensions/gondolin && npm ci --ignore-scripts --omit=optional
-	mkdir -p "$(HOME)/.pi/agent"
+	# Children must not reload host code from a checkout writable by the parent VM.
+	@set -e; runtime="$(HOME)/.pi/agent/herdr-mcp"; \
+		test ! -L "$$runtime" || { echo "Refusing symlink: $$runtime" >&2; exit 1; }; \
+		install -d -m 700 "$$runtime"; \
+		cd pi/agent/extensions/gondolin; \
+		install -m 644 herdr-mcp.mjs herdr-worker.ts index.ts package.json package-lock.json "$$runtime/"; \
+		cd "$$runtime" && npm ci --ignore-scripts --omit=optional
 	@set -e; for entry in extensions keybindings.json mcp.json settings.json skills themes; do \
 		src="$(CURDIR)/pi/agent/$$entry"; dst="$(HOME)/.pi/agent/$$entry"; \
-		test "$$src" -ef "$$dst" || ln -sT "$$src" "$$dst"; \
+		test "$$(readlink "$$dst")" = "$$src" || test "$$src" -ef "$$dst" || ln -sT "$$src" "$$dst"; \
 	done
 
 install-agent-wrapper: ensure-local-bin

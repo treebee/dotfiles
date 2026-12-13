@@ -1,5 +1,12 @@
 {
     "mcpServers": {
+        "herdr": {
+            "command": "node",
+            "args": ["~/.pi/agent/herdr-mcp/herdr-mcp.mjs"],
+            "description": "Delegate work to Pi subagents in sibling Herdr panes, each with its own Gondolin VM and the same project mount. Herdr runs on the host, not in the guest.",
+            "exposure": "direct",
+            "timeout": 90
+        },
         "tangle": {
             "url": "https://diddykong.tail487421.ts.net:4001/mcp",
             "description": "Tangle app MCP server. OAuth 2.1 protected; agents create proposals reviewed at /journeys/:journey_id/proposals/:id.",
