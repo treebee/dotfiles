@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-pushd /tmp/
-  mkdir monaspace
-  pushd monaspace
-    wget https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/Monaspace.tar.xz
-    tar xf Monaspace.tar.xz
-    cp -f *.otf ~/.fonts/.
-    sudo fc-cache -f -v
-  popd
-popd
+# A fresh VM has no user font directory. Keep retries independent of /tmp state.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSL --retry 3 https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/Monaspace.tar.xz \
+    | tar -xJ -C "$tmp"
+mkdir -p "$HOME/.fonts"
+cp -f "$tmp"/*.otf "$HOME/.fonts/"
+fc-cache -f "$HOME/.fonts"

@@ -16,6 +16,46 @@ Put a dark wallpaper at `~/Pictures/background.jpg` or leave it absent for a
 solid Mocha desktop. Waybar is transparent. For a solid bar, change the
 `window#waybar` background to `@base` in `waybar/style.css`.
 
+## Test in Boxery
+
+Use a dedicated **desktop** VM (Ubuntu 24.04), not a headless VM. From an
+agent started in this checkout, call the `boxery-vm` MCP tools in order:
+
+```text
+vm_manage {"action":"new","vm":"sway","shape":"small"}
+vm_sync   {"vm":"sway"}
+vm_bash   {"vm":"sway","command":"boxery/sway setup","timeout":600}
+```
+
+Create and provision it once. If `sway` already exists, use `vm_manage`
+with `{"action":"start","vm":"sway"}` instead of `new`. `vm_sync` copies the
+checkout, including local edits, to `~/project` in the VM. Edit locally, not
+in the guest. After each change:
+
+```text
+vm_sync       {"vm":"sway"}
+vm_bash       {"vm":"sway","command":"boxery/sway check"}
+vm_read       {"vm":"sway","path":"~/.cache/boxery-sway/desktop.png"}
+vm_screenshot {"vm":"sway"}
+```
+
+`check` validates Sway and `sway/apps.rasi`, restarts the nested session,
+waits for Waybar, then presses `Alt+D` and checks for Rofi's app grid.
+It leaves Rofi open. Inspect `desktop.png` and `rofi.png` for layout, icons
+and colors; both PNGs and `sway.log` live in `~/.cache/boxery-sway/` in the VM.
+Use `boxery/sway start` instead to open just the desktop.
+
+- Try `vm_key {"vm":"sway","keys":"Escape"}`, then `vm_click` on the Ubuntu
+  icon, or open `boxery desktop sway` on the host for direct control.
+- Via `vm_bash`, run `boxery/sway msg -p -t get_tree` to inspect windows or
+  `boxery/sway stop` to return to XFCE. `vm_manage {"action":"stop","vm":"sway"}`
+  powers down the VM without losing setup.
+- With the Boxery CLI, the same edit loop is `boxery sync sway && boxery run sway boxery/sway check`.
+
+The preview runs fullscreen on Boxery's X11 desktop. It uses Foot for Ghostty
+and disables locking only inside the preview. Laptop hardware modules may be
+absent and XFCE may intercept some shortcuts.
+
 ## Test in Lima
 
 From the repo root on Linux, with Lima 2, QEMU, SSH, rsync and `flock` installed:

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Run inside a Boxery desktop VM, after vm_sync. See sway/README.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case ${1:-} in
+    setup|start|check|msg|stop) ;;
+    *) echo 'Usage: boxery/sway {setup|start|check|msg [swaymsg arguments...]|stop}' >&2; exit 2 ;;
+esac
+
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$UID}
+if ! systemctl --user is-active --quiet boxery-vnc.service; then
+    echo 'Run this inside a Boxery desktop VM with its VNC desktop running.' >&2
+    exit 1
+fi
+
+unit=boxery-sway
+runtime="$XDG_RUNTIME_DIR/$unit"
+state="$HOME/.cache/$unit"
+log="$state/sway.log"
+export DISPLAY=:1 SWAYSOCK="$runtime/ipc.sock"
+
+stop() {
+    if systemctl --user is-active --quiet "$unit"; then
+        systemctl --user stop "$unit"
+    fi
+}
+
+case $1 in
+    setup)
+        sudo apt-get -o Acquire::Languages=none update
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            make dbus-user-session xwayland xdotool wmctrl libgl1-mesa-dri librsvg2-common \
+            foot pipewire-pulse wireplumber
+        make bootstrap-sway SWAY_APT_FLAGS='-y --no-install-recommends'
+        systemctl --user daemon-reload
+        systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
+        exit ;;
+    msg) shift; exec swaymsg "$@" ;;
+    stop) stop; exit ;;
+esac
+
+mkdir -p "$state/bin"
+if [[ $1 == check ]]; then
+    rm -f "$state/desktop.png" "$state/rofi.png"
+fi
+make -s install-sway
+config="$HOME/.config/sway/config"
+WLR_BACKENDS=x11 WLR_RENDERER=pixman sway -C -c "$config"
+rofi -rasi-validate "$HOME/.config/sway/apps.rasi"
+
+# No unlock password or packaged Ghostty on the Ubuntu 24.04 image.
+ln -sfT /usr/bin/true "$state/bin/swayidle"
+ln -sfT /usr/bin/true "$state/bin/swaylock"
+ln -sfT /usr/bin/foot "$state/bin/ghostty"
+
+# Keep the preview alive between MCP calls. The unit owns its sockets and all
+# descendants, including Waybar's modules. Leave Boxery's XFCE session alone.
+stop
+: > "$log"
+systemd-run --user --quiet --collect --unit="$unit" \
+    -p RuntimeDirectory="$unit" -p RuntimeDirectoryMode=0700 \
+    -p StandardOutput="append:$log" -p StandardError=inherit \
+    --setenv=DISPLAY --setenv=SWAYSOCK --setenv=XDG_RUNTIME_DIR="$runtime" \
+    --setenv=PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native" \
+    --setenv=PATH="$state/bin:$PATH" --setenv=XDG_CURRENT_DESKTOP=sway \
+    --setenv=WLR_BACKENDS=x11 --setenv=WLR_RENDERER=pixman \
+    --setenv=LIBGL_ALWAYS_SOFTWARE=1 --setenv=GSK_RENDERER=cairo \
+    dbus-run-session -- sway -c "$config"
+
+fail() {
+    echo "$1 (see $log)" >&2
+    tail -60 "$log" >&2
+    exit 1
+}
+
+wait_for() {
+    local i description=$1
+    shift
+    for ((i=0; i<100; i++)); do
+        if "$@"; then return; fi
+        systemctl --user is-active --quiet "$unit" || break
+        sleep .1
+    done
+    fail "Didn't see $description"
+}
+
+wait_for Waybar grep -q 'Bar configured .* for output: X11-' "$log"
+wait_for 'Sway window' wmctrl -r 'wlroots - X11-' -b add,fullscreen
+wmctrl -a 'wlroots - X11-'
+sleep .5
+pgrep -u "$UID" -x waybar >/dev/null || fail 'Waybar exited'
+grep 'Bar configured' "$log"
+[[ $1 == check ]] || exit 0
+
+# Ask Sway for its actual nested displays. Send Alt+D on the outer desktop,
+# but look for the mapped drun window on XWayland, not on XFCE's X server.
+# shellcheck disable=SC2016  # Expand in the compositor's environment.
+swaymsg -q exec 'echo "$DISPLAY $WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/displays"'
+wait_for 'Sway displays' test -s "$runtime/displays"
+read -r xwayland wayland < "$runtime/displays"
+[[ $xwayland == :* && -n $wayland ]] || fail 'Rofi requires XWayland on Ubuntu 24.04'
+export WAYLAND_DISPLAY="$runtime/$wayland"
+grim "$state/desktop.png"
+[[ $(xdotool getactivewindow getwindowname) == 'wlroots - X11-'* ]] || fail 'Sway is not focused'
+xdotool key alt+d
+DISPLAY="$xwayland" timeout 10 xdotool search --sync --onlyvisible --name '^rofi - drun$' getwindowname \
+    || fail 'Alt+D did not open Rofi'
+sleep .5
+grim "$state/rofi.png"
+echo "Screenshots: $state/desktop.png and $state/rofi.png"
