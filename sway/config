@@ -34,18 +34,19 @@ for_window [app_id="^(org.pulseaudio.pavucontrol|pavucontrol|blueman-manager|nm-
 for_window [class="^(Pavucontrol|Blueman-manager|Nm-connection-editor)$"] floating enable, move position center
 
 # Session
+exec sh ~/.config/sway/session
+exec sh ~/.config/sway/session stop
 exec swayidle -w \
     timeout 300 '$lock' \
     timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
     before-sleep '$lock'
-exec swaync
-#exec nm-applet --indicator
-exec wl-paste --watch cliphist store
 #exec $term
 
 bar {
     swaybar_command waybar
 }
+
+exec wl-paste --watch cliphist store
 
 bindsym $mod+Return exec $term
 bindsym $mod+w kill

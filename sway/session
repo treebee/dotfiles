@@ -1,0 +1,43 @@
+#!/bin/sh
+# Run from `exec`, not as swaybar_command. A systemctl call here can block
+# for the whole login; if this process is the bar, Waybar never starts.
+
+if [ "${1:-}" = stop ]; then
+    swaymsg -t subscribe '["shutdown"]' >/dev/null || exit 0
+    # Frontend first, so it cannot activate the GTK portal against a dead display.
+    systemctl --user stop xdg-desktop-portal.service 2>/dev/null || true
+    systemctl --user stop \
+        xdg-desktop-portal-gtk.service \
+        xdg-desktop-portal-wlr.service \
+        2>/dev/null || true
+    exit 0
+fi
+
+XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-sway}
+XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-wayland}
+systemctl --user set-environment \
+    "XDG_CURRENT_DESKTOP=$XDG_CURRENT_DESKTOP" \
+    "XDG_SESSION_TYPE=$XDG_SESSION_TYPE" \
+    2>/dev/null || true
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    systemctl --user set-environment "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" 2>/dev/null || true
+fi
+if [ -n "${DISPLAY:-}" ]; then
+    systemctl --user set-environment "DISPLAY=$DISPLAY" 2>/dev/null || true
+fi
+if [ -n "${SWAYSOCK:-}" ]; then
+    systemctl --user set-environment "SWAYSOCK=$SWAYSOCK" 2>/dev/null || true
+fi
+systemctl --user reset-failed \
+    xdg-desktop-portal-gtk.service \
+    xdg-desktop-portal-wlr.service \
+    xdg-desktop-portal.service \
+    2>/dev/null || true
+# --no-block: a Type=dbus restart waits out the 120s logout activation.
+systemctl --user restart --no-block xdg-desktop-portal-gtk.service 2>/dev/null || true
+systemctl --user start --no-block xdg-desktop-portal-wlr.service 2>/dev/null || true
+
+if ! systemctl --user is-active --quiet swaync.service 2>/dev/null; then
+    pkill -u "$(id -u)" -x swaync 2>/dev/null || true
+    systemctl --user start --no-block swaync.service 2>/dev/null || true
+fi
