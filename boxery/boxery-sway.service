@@ -1,0 +1,21 @@
+[Unit]
+Description=Sway desktop for Boxery
+Wants=pipewire.socket pipewire-pulse.socket wireplumber.service
+
+[Service]
+Type=exec
+RuntimeDirectory=boxery-sway
+RuntimeDirectoryMode=0700
+Environment=SWAYSOCK=%t/boxery-sway/ipc.sock
+Environment=PATH=%h/.config/boxery-sway/bin:/usr/local/bin:/usr/bin:/bin
+Environment=XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE=wayland
+Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+Environment=LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo
+UnsetEnvironment=DISPLAY WAYLAND_DISPLAY
+ExecStart=/usr/bin/sway -c %h/.config/boxery-sway/config
+StandardOutput=truncate:%h/.cache/boxery-sway/sway.log
+StandardError=inherit
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -18,43 +18,63 @@ solid Mocha desktop. Waybar is transparent. For a solid bar, change the
 
 ## Test in Boxery
 
-Use a dedicated **desktop** VM (Ubuntu 24.04), not a headless VM. From an
-agent started in this checkout, call the `boxery-vm` MCP tools in order:
+Create a dedicated **headless** Ubuntu 24.04 VM. This skips Boxery's XFCE and
+TigerVNC image. Sway itself manages a 1600×1000 virtual display (`HEADLESS-1`).
+XWayland is for X11 clients like Ubuntu's Rofi, not for running Sway.
 
-```text
-vm_manage {"action":"new","vm":"sway","shape":"small"}
-vm_sync   {"vm":"sway"}
-vm_bash   {"vm":"sway","command":"boxery/sway setup","timeout":600}
+If you already have an XFCE VM called `sway`, leave it alone. Starting it again
+won't change its image. Use a fresh name like `sway-native`:
+
+```sh
+boxery new sway-native --headless --shape small
+boxery sync sway-native
+boxery run sway-native boxery/sway setup
+boxery/sway view sway-native
 ```
 
-Create and provision it once. If `sway` already exists, use `vm_manage`
-with `{"action":"start","vm":"sway"}` instead of `new`. `vm_sync` copies the
-checkout, including local edits, to `~/project` in the VM. Edit locally, not
-in the guest. After each change:
+Or, from an agent started in this checkout, use the `boxery-vm` MCP tools:
 
 ```text
-vm_sync       {"vm":"sway"}
-vm_bash       {"vm":"sway","command":"boxery/sway check"}
-vm_read       {"vm":"sway","path":"~/.cache/boxery-sway/desktop.png"}
-vm_screenshot {"vm":"sway"}
+vm_manage {"action":"new","vm":"sway-native","shape":"small","headless":true}
+vm_sync   {"vm":"sway-native"}
+vm_bash   {"vm":"sway-native","command":"boxery/sway setup","timeout":600}
 ```
 
-`check` validates Sway and `sway/apps.rasi`, restarts the nested session,
-waits for Waybar, then presses `Alt+D` and checks for Rofi's app grid.
-It leaves Rofi open. Inspect `desktop.png` and `rofi.png` for layout, icons
-and colors; both PNGs and `sway.log` live in `~/.cache/boxery-sway/` in the VM.
-Use `boxery/sway start` instead to open just the desktop.
+`setup` installs the packages and configs, enables user lingering and starts
+`boxery-sway.service`. Sway starts automatically on subsequent VM boots
+(`boxery start sway-native`). The guest uses Foot for Ghostty and disables
+locking because the account has no password. Hardware modules may be absent.
 
-- Try `vm_key {"vm":"sway","keys":"Escape"}`, then `vm_click` on the Ubuntu
-  icon, or open `boxery desktop sway` on the host for direct control.
-- Via `vm_bash`, run `boxery/sway msg -p -t get_tree` to inspect windows or
-  `boxery/sway stop` to return to XFCE. `vm_manage {"action":"stop","vm":"sway"}`
-  powers down the VM without losing setup.
-- With the Boxery CLI, the same edit loop is `boxery sync sway && boxery run sway boxery/sway check`.
+**Interactive use:** run `boxery/sway view [VM [HOST]]` on the host with
+TigerVNC's `vncviewer` installed (defaults: `sway-native`, `local`). It forwards
+WayVNC's private Unix socket over SSH. Closing the viewer leaves Sway running.
+Boxery's `desktop`, `vm_screenshot`, `vm_key`, `vm_click` and browser tools
+require its own desktop image and don't work on headless VMs.
 
-The preview runs fullscreen on Boxery's X11 desktop. It uses Foot for Ghostty
-and disables locking only inside the preview. Laptop hardware modules may be
-absent and XFCE may intercept some shortcuts.
+**Edit and check:** edit locally, not in the guest. Sync copies the checkout
+including local edits to `~/project`. Run
+`boxery sync sway-native && boxery run sway-native boxery/sway check` or:
+
+```text
+vm_sync {"vm":"sway-native"}
+vm_bash {"vm":"sway-native","command":"boxery/sway check"}
+vm_read {"vm":"sway-native","path":"~/.cache/boxery-sway/desktop.png"}
+vm_read {"vm":"sway-native","path":"~/.cache/boxery-sway/rofi.png"}
+```
+
+`check` validates the configs, restarts Sway, waits for Waybar and WayVNC,
+then sends `Alt+D` and verifies Rofi's app grid. It leaves Rofi open. Both
+PNGs and `sway.log` live in `~/.cache/boxery-sway/` in the guest.
+
+Other guest commands via `vm_bash` or `boxery run sway-native`:
+
+```sh
+boxery/sway start                   # restart with the synced config, without opening Rofi
+boxery/sway msg -p -t get_tree       # inspect windows
+boxery/sway run wtype -k Escape     # send a key to Sway
+boxery/sway run grim /tmp/view.png  # capture the current desktop without restarting
+boxery/sway stop                    # stop Sway until start or the next VM boot
+```
 
 ## Test in Lima
 

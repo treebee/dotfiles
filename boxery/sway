@@ -1,72 +1,93 @@
 #!/usr/bin/env bash
-# Run inside a Boxery desktop VM, after vm_sync. See sway/README.md.
+# Run view on the host; everything else in a headless Boxery VM. See sway/README.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+usage() {
+    echo 'Usage: boxery/sway {view [VM [HOST]]|setup|start|check|msg [swaymsg arguments...]|run command...|stop}' >&2
+    exit 2
+}
+
 case ${1:-} in
+    view)
+        # Forward a private socket at both ends. Don't expose a passwordless TCP port.
+        vm=${2:-sway}
+        host=${3:-local}
+        profile=$(boxery host show "$host")
+        uid=$(boxery --host "$host" run "$vm" id -u)
+        [[ $uid =~ ^[0-9]+$ ]] || { echo "Invalid guest UID: $uid" >&2; exit 1; }
+        dir=$(mktemp -d)
+        ssh -N -F "$profile/ssh_config" -o ControlMaster=no -o ControlPath=none \
+            -o ExitOnForwardFailure=yes -L "$dir/vnc.sock:/run/user/$uid/boxery-sway/vnc.sock" \
+            -- "$vm.boxery" &
+        tunnel=$!
+        trap 'kill "$tunnel" 2>/dev/null || true; rm -rf "$dir"' EXIT
+        until [[ -S $dir/vnc.sock ]]; do kill -0 "$tunnel"; sleep .1; done
+        vncviewer "$dir/vnc.sock"
+        exit ;;
+    run) (( $# > 1 )) || usage ;;
     setup|start|check|msg|stop) ;;
-    *) echo 'Usage: boxery/sway {setup|start|check|msg [swaymsg arguments...]|stop}' >&2; exit 2 ;;
+    *) usage ;;
 esac
 
-export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$UID}
-if ! systemctl --user is-active --quiet boxery-vnc.service; then
-    echo 'Run this inside a Boxery desktop VM with its VNC desktop running.' >&2
+if [[ ! -f /etc/boxery/headless ]]; then
+    echo 'Use a dedicated Boxery VM created with --headless, not the XFCE desktop image.' >&2
     exit 1
 fi
 
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$UID}
 unit=boxery-sway
 runtime="$XDG_RUNTIME_DIR/$unit"
 state="$HOME/.cache/$unit"
+config="$HOME/.config/$unit"
 log="$state/sway.log"
-export DISPLAY=:1 SWAYSOCK="$runtime/ipc.sock"
+export SWAYSOCK="$runtime/ipc.sock"
 
-stop() {
-    if systemctl --user is-active --quiet "$unit"; then
-        systemctl --user stop "$unit"
+# SSH shells don't inherit the compositor's Wayland and XWayland displays.
+displays() {
+    if [[ ! -s $runtime/displays ]]; then
+        echo 'No Sway session. Run boxery/sway setup or start first.' >&2
+        exit 1
     fi
+    read -r DISPLAY WAYLAND_DISPLAY < "$runtime/displays"
+    export DISPLAY WAYLAND_DISPLAY
 }
 
 case $1 in
     setup)
         sudo apt-get -o Acquire::Languages=none update
         sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            make dbus-user-session xwayland xdotool wmctrl libgl1-mesa-dri librsvg2-common \
-            foot pipewire-pulse wireplumber
+            make dbus-user-session xwayland xdotool wtype wayvnc libgl1-mesa-dri \
+            librsvg2-common fonts-dejavu-core foot pipewire-pulse wireplumber
         make bootstrap-sway SWAY_APT_FLAGS='-y --no-install-recommends'
-        systemctl --user daemon-reload
-        systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
-        exit ;;
+
+        # No unlock password or packaged Ghostty on the Ubuntu 24.04 image.
+        mkdir -p "$config/bin"
+        ln -sfT /usr/bin/true "$config/bin/swayidle"
+        ln -sfT /usr/bin/true "$config/bin/swaylock"
+        ln -sfT /usr/bin/foot "$config/bin/ghostty"
+        ln -sfT "$PWD/boxery/sway.conf" "$config/config"
+        ;;
     msg) shift; exec swaymsg "$@" ;;
-    stop) stop; exit ;;
+    run) shift; displays; exec "$@" ;;
+    stop) exec systemctl --user stop "$unit" ;;
 esac
 
-mkdir -p "$state/bin"
+mkdir -p "$state"
 if [[ $1 == check ]]; then
     rm -f "$state/desktop.png" "$state/rofi.png"
 fi
 make -s install-sway
-config="$HOME/.config/sway/config"
-WLR_BACKENDS=x11 WLR_RENDERER=pixman sway -C -c "$config"
+WLR_BACKENDS=headless WLR_RENDERER=pixman sway -C -c "$config/config"
 rofi -rasi-validate "$HOME/.config/sway/apps.rasi"
 
-# No unlock password or packaged Ghostty on the Ubuntu 24.04 image.
-ln -sfT /usr/bin/true "$state/bin/swayidle"
-ln -sfT /usr/bin/true "$state/bin/swaylock"
-ln -sfT /usr/bin/foot "$state/bin/ghostty"
-
-# Keep the preview alive between MCP calls. The unit owns its sockets and all
-# descendants, including Waybar's modules. Leave Boxery's XFCE session alone.
-stop
-: > "$log"
-systemd-run --user --quiet --collect --unit="$unit" \
-    -p RuntimeDirectory="$unit" -p RuntimeDirectoryMode=0700 \
-    -p StandardOutput="append:$log" -p StandardError=inherit \
-    --setenv=DISPLAY --setenv=SWAYSOCK --setenv=XDG_RUNTIME_DIR="$runtime" \
-    --setenv=PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native" \
-    --setenv=PATH="$state/bin:$PATH" --setenv=XDG_CURRENT_DESKTOP=sway \
-    --setenv=WLR_BACKENDS=x11 --setenv=WLR_RENDERER=pixman \
-    --setenv=LIBGL_ALWAYS_SOFTWARE=1 --setenv=GSK_RENDERER=cairo \
-    dbus-run-session -- sway -c "$config"
+# Linger starts the user manager at boot, without an SSH login.
+if [[ $1 == setup ]]; then
+    sudo loginctl enable-linger "$USER"
+    systemctl --user enable --no-reload "$PWD/boxery/$unit.service"
+fi
+systemctl --user daemon-reload
+systemctl --user restart "$unit"
 
 fail() {
     echo "$1 (see $log)" >&2
@@ -85,26 +106,20 @@ wait_for() {
     fail "Didn't see $description"
 }
 
-wait_for Waybar grep -q 'Bar configured .* for output: X11-' "$log"
-wait_for 'Sway window' wmctrl -r 'wlroots - X11-' -b add,fullscreen
-wmctrl -a 'wlroots - X11-'
+wait_for Waybar grep -q 'Bar configured .* for output: HEADLESS-' "$log"
+wait_for 'Sway displays' test -s "$runtime/displays"
+wait_for 'WayVNC socket' test -S "$runtime/vnc.sock"
 sleep .5
 pgrep -u "$UID" -x waybar >/dev/null || fail 'Waybar exited'
 grep 'Bar configured' "$log"
 [[ $1 == check ]] || exit 0
 
-# Ask Sway for its actual nested displays. Send Alt+D on the outer desktop,
-# but look for the mapped drun window on XWayland, not on XFCE's X server.
-# shellcheck disable=SC2016  # Expand in the compositor's environment.
-swaymsg -q exec 'echo "$DISPLAY $WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/displays"'
-wait_for 'Sway displays' test -s "$runtime/displays"
-read -r xwayland wayland < "$runtime/displays"
-[[ $xwayland == :* && -n $wayland ]] || fail 'Rofi requires XWayland on Ubuntu 24.04'
-export WAYLAND_DISPLAY="$runtime/$wayland"
+# Send the real binding to Sway. Only Rofi needs XWayland on Ubuntu 24.04.
+displays
+[[ $DISPLAY == :* && -n $WAYLAND_DISPLAY ]] || fail 'Rofi requires XWayland on Ubuntu 24.04'
 grim "$state/desktop.png"
-[[ $(xdotool getactivewindow getwindowname) == 'wlroots - X11-'* ]] || fail 'Sway is not focused'
-xdotool key alt+d
-DISPLAY="$xwayland" timeout 10 xdotool search --sync --onlyvisible --name '^rofi - drun$' getwindowname \
+wtype -M alt -k d -m alt
+timeout 10 xdotool search --sync --onlyvisible --name '^rofi - drun$' getwindowname \
     || fail 'Alt+D did not open Rofi'
 sleep .5
 grim "$state/rofi.png"
